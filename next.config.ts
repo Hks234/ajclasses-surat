@@ -1,6 +1,14 @@
+import path from "path";
+import { fileURLToPath } from "url";
 import type { NextConfig } from "next";
 
+const projectRoot = path.dirname(fileURLToPath(import.meta.url));
+
 const nextConfig: NextConfig = {
+  // A lockfile on F:\ makes Next treat the whole drive as this app.
+  // Keep resolution and file tracing inside this website only.
+  turbopack: { root: projectRoot },
+  outputFileTracingRoot: projectRoot,
   // Only emit the Docker `server.js` bundle when explicitly requested.
   // A default standalone build on ordinary hosts leaves CSS/JS behind, so the
   // live site looks blank after a successful compile.

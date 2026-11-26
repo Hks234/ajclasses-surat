@@ -6,25 +6,27 @@ import { inr } from "@/lib/utils";
 
 declare global { interface Window { Razorpay?: any } }
 
-export function CheckoutBox({ type, itemId, title, listPrice, signedIn }: { type: "batch" | "test_series" | "book"; itemId: string; title: string; listPrice: number; signedIn: boolean }) {
+export function CheckoutBox({ type, itemId, title, listPrice, signedIn }: { type: "batch" | "test_series" | "book"; itemId: string; title: string; listPrice: number; withoutPrice?: number; initialBooks?: "with" | "without"; signedIn: boolean }) {
   const router = useRouter();
+  const includeBooks = type === "batch";
   const [coupon, setCoupon] = useState("");
   const [quote, setQuote] = useState<any>({ amount: listPrice, discount: 0, title });
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
   const [shipping, setShipping] = useState({ name: "", phone: "", line1: "", line2: "", city: "", state: "", pincode: "" });
+  const needsAddress = type === "book" || type === "batch";
 
   async function call(body: Record<string, unknown>) {
-    const res = await fetch("/api/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ type, itemId, coupon, ...(type === "book" ? shipping : {}), ...body }) });
+    const res = await fetch("/api/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ type, itemId, coupon, includeBooks: true, ...(needsAddress ? shipping : {}), ...body }) });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Checkout failed");
     return data;
   }
 
   useEffect(() => {
+    setQuote({ amount: listPrice, discount: 0, title });
     if (!signedIn) return;
     void call({ action: "quote" }).then(setQuote).catch(() => undefined);
-    // Initial payable amount only; coupon apply has its own submit handler.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signedIn, itemId, type]);
 
@@ -36,12 +38,12 @@ export function CheckoutBox({ type, itemId, title, listPrice, signedIn }: { type
 
   async function pay() {
     setError(""); setInfo("");
-    if (type === "book" && (!shipping.name || !shipping.phone || !shipping.line1 || !shipping.city || !shipping.state || !/^\d{6}$/.test(shipping.pincode))) {
-      setError("Enter the full delivery address and a 6-digit PIN code. Books are sent by physical shipping.");
+    if (needsAddress && (!shipping.name || !shipping.phone || !shipping.line1 || !shipping.city || !shipping.state || !/^\d{6}$/.test(shipping.pincode))) {
+      setError("Enter the full delivery address and a 6-digit PIN code. Printed books are sent by courier.");
       return;
     }
     const checkoutPath = type === "test_series" ? "test_series" : type;
-    if (!signedIn) { router.push(`/login?next=/checkout/${checkoutPath}/${itemId}`); return; }
+    if (!signedIn) { router.push(`/login?next=${encodeURIComponent(`/checkout/${checkoutPath}/${itemId}`)}`); return; }
     try {
       const data = await call({ action: "create" });
       if (data.mode === "free") { router.push("/student/my-purchases"); return; }
@@ -71,9 +73,10 @@ export function CheckoutBox({ type, itemId, title, listPrice, signedIn }: { type
 
   return (
     <div className="mt-6">
-      <p className="font-display text-3xl font-bold text-orange">{inr(quote?.amount ?? listPrice)}</p>
+      {includeBooks ? <p className="mb-3 rounded-xl bg-sky-50 px-3 py-2 text-sm font-semibold text-plum">Printed books are included. The fee does not change.</p> : null}
+      <p className="font-display text-3xl font-bold text-purple">{inr(quote?.amount ?? listPrice)}</p>
       {quote?.discount ? <p className="text-sm text-slate-500">Discount {inr(quote.discount)}</p> : null}
-      {type === "book" ? (
+      {needsAddress ? (
         <div className="mt-6 grid gap-3">
           <p className="text-sm font-semibold text-plum">Delivery address</p>
           <input className="field" placeholder="Full name" value={shipping.name} onChange={(event) => setShipping({ ...shipping, name: event.target.value })} />
@@ -91,7 +94,7 @@ export function CheckoutBox({ type, itemId, title, listPrice, signedIn }: { type
       {error ? <p className="mt-4 text-sm font-semibold text-red-700">{error}</p> : null}
       {info ? <p className="mt-4 text-sm font-semibold text-plum">{info}</p> : null}
       {!signedIn ? <p className="mt-4 text-sm">Sign in as a student to complete this purchase.</p> : null}
-      <button onClick={pay} className="btn-orange mt-6">{signedIn ? (type === "book" ? "Pay and ship" : "Buy Now") : "Sign in to buy"}</button>
+      <button onClick={pay} className="btn-orange mt-6">{signedIn ? (type === "book" || type === "batch" ? "Pay and ship" : "Buy Now") : "Sign in to buy"}</button>
     </div>
   );
 }

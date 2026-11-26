@@ -216,7 +216,7 @@ async function runSafe(statement: string) {
   }
 }
 
-const schemaRevision = "core-2026-11-20-tidb-media";
+const schemaRevision = "core-2026-11-26-books-free";
 
 async function migrate() {
   await runSafe(schemaStatements[0]);

@@ -2,16 +2,18 @@ import { PageHero } from "@/components/page-hero";
 import { EnquiryForm } from "@/components/widgets";
 import { getBranches, getCourses, getSettings } from "@/lib/content";
 import { ready } from "@/lib/db";
+import { onlyCaCma, publicCopy } from "@/lib/site-defaults";
 
 export const metadata = { title: "Contact" };
 export const dynamic = "force-dynamic";
 
 export default async function ContactPage() {
   await ready();
-  const [courses, branches, settings] = await Promise.all([getCourses(), getBranches(), getSettings()]);
+  const [loadedCourses, branches, settings] = await Promise.all([getCourses(), getBranches(), getSettings()]);
+  const courses = onlyCaCma(loadedCourses);
   return (
     <>
-      <PageHero kicker="Contact" title="Talk to AJ Classes" text={settings.email} />
+      <PageHero kicker="Contact" title="Talk to AJ Classes" text={publicCopy(settings.email)} />
       <section className="bg-paper py-12">
         <div className="container-aj grid gap-8 lg:grid-cols-2">
           <EnquiryForm courses={courses} branches={branches} source="contact" />

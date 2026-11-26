@@ -51,7 +51,6 @@ export function LogoStrip({ items }: { items: { id: string; name: string; logo_u
 const programmeColumns = [
   { title: "Chartered Accountancy", test: (name: string) => name.startsWith("ca ") },
   { title: "Cost & Management Accountancy", test: (name: string) => name.startsWith("cma ") },
-  { title: "Company Secretary", test: (name: string) => name.startsWith("cs ") },
 ];
 
 const programmeOrder = [
@@ -73,8 +72,8 @@ export function ProgrammeGrid({ courses }: { courses: any[] }) {
       .sort((a, b) => programmeOrder.indexOf(levelKey(a.name)) - programmeOrder.indexOf(levelKey(b.name))),
   }));
   return (
-    <div className="mt-10 grid gap-6 lg:grid-cols-3">
-      {columns.map((column) => (
+    <div className="mt-10 grid gap-6 lg:grid-cols-2">
+      {columns.filter((column) => column.items.length).map((column) => (
         <div key={column.title} className="flex flex-col gap-4">
           <p className="text-center text-xs font-semibold uppercase tracking-[0.16em] text-orange">{column.title}</p>
           {column.items.map((course) => (
@@ -120,7 +119,7 @@ export function ProgrammeRail({ courses }: { courses: any[] }) {
             {course.brochure_url
               ? <a href={course.brochure_url} className="btn-outline w-full">Download Brochure <Download size={16} /></a>
               : <Link href={`/enquiry?course=${encodeURIComponent(course.name)}`} className="btn-outline w-full">Enquire / Brochure <Download size={16} /></Link>}
-            {Number(course.start_price) > 0 ? <Link href="/shop" className="block text-center text-sm font-semibold text-purple">Our Batches</Link> : null}
+            {Number(course.start_price) > 0 ? <Link href="/shop" className="block text-center text-sm font-semibold text-purple">Buy our popular courses</Link> : null}
           </div>
         </article>
       ))}
@@ -129,7 +128,7 @@ export function ProgrammeRail({ courses }: { courses: any[] }) {
 }
 
 export function ShopRail({ items }: { items: any[] }) {
-  if (!items.length) return <p className="rounded-[12px] bg-white/10 p-5 text-sm">Our batches appear here after a selling price is published under Batches in the admin portal.</p>;
+  if (!items.length) return <p className="rounded-[12px] bg-white/10 p-5 text-sm">Popular courses appear here after a selling price is published in the admin portal.</p>;
   return (
     <HScroll>
       {items.map((item) => (

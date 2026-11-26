@@ -21,7 +21,8 @@ export function LoginForm({ portal = "student" }: { portal?: "student" | "admin"
     const form = new FormData(event.currentTarget);
     try {
       const data = await post("login", { email: form.get("email"), password: form.get("password"), portal });
-      const next = params.get("next") || "/student/dashboard";
+      const requested = params.get("next") || "";
+      const next = requested.startsWith("/") && !requested.startsWith("//") && !requested.includes("://") ? requested : "/student/dashboard";
       const target = data.mustChangePassword && portal === "admin" ? "/admin/security" : portal === "admin" ? "/admin/dashboard" : next;
       window.location.assign(target);
       return;

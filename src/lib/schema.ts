@@ -622,4 +622,6 @@ export const columnPatches: [string, string, string][] = [
   ["media_assets", "file_data", "LONGBLOB"],
   ["media_assets", "file_b64", "LONGTEXT"],
   ["purchases", "shipping_json", "TEXT"],
+  ["batches", "price_without_books_paise", "INTEGER"],
+  ["study_materials", "is_free", "INTEGER NOT NULL DEFAULT 0"],
 ];

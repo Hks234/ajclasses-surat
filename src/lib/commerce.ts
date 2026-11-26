@@ -2,6 +2,7 @@ import Razorpay from "razorpay";
 import { all, insert, one, run, transaction } from "./db";
 import { queueTemplate } from "./email";
 import { demoCheckoutAllowed, readIntegrations, razorpayReady } from "./secrets";
+import { isCsProgramme } from "./site-defaults";
 import { hmac, id, inr, now, pageUrl, safeEqual, sha256 } from "./utils";
 
 export type CheckoutType = "batch" | "test_series" | "book";
@@ -32,9 +33,13 @@ export function readShipping(input: Record<string, unknown> | undefined): { ship
   return { shipping };
 }
 
-export async function quoteProduct(type: CheckoutType, itemId: string, userId: string, couponCode?: string) {
+export async function quoteProduct(type: CheckoutType, itemId: string, userId: string, couponCode?: string, includeBooks = true) {
   const product = await loadProduct(type, itemId);
-  if (!product) return { error: "This item is not available." as const };
+  if (!product || isCsProgramme(product)) return { error: "This item is not available." as const };
+  if (type === "batch") {
+    product.book_choice = "with";
+    product.price_paise = Number(product.price_paise || 0);
+  }
   if (product.price_paise <= 0) return { error: "A selling price has not been published for this item yet." as const };
   if (type === "book" && Number(product.stock) <= 0) return { error: "This book is out of stock." as const };
   if (type !== "book") {
@@ -98,12 +103,14 @@ export async function evaluateCoupon(code: string, userId: string, amount: numbe
   return { discount, coupon, error: null };
 }
 
-export async function createCheckout(userId: string, type: CheckoutType, itemId: string, couponCode?: string, shipping?: ShippingAddress) {
-  if (type === "book" && !shipping) return { error: "A delivery address is required for book orders." };
-  const quote = await quoteProduct(type, itemId, userId, couponCode);
+export async function createCheckout(userId: string, type: CheckoutType, itemId: string, couponCode?: string, shipping?: ShippingAddress, includeBooks = true) {
+  if (type === "batch") includeBooks = true;
+  if ((type === "book" || type === "batch") && !shipping) return { error: "A delivery address is required. Printed books are included with every course." };
+  const quote = await quoteProduct(type, itemId, userId, couponCode, true);
   if ("error" in quote && quote.error) return { error: quote.error };
   const { product, payable, coupon } = quote as any;
-  const title = type === "batch" ? `${product.course_name} · ${product.name}` : type === "book" ? product.title : product.title;
+  const bookNote = type === "batch" ? "with books" : "";
+  const title = type === "batch" ? `${product.course_name} · ${product.name} · ${bookNote}` : type === "book" ? product.title : product.title;
   const purchaseId = id();
   const paymentId = id();
   const stamp = now();

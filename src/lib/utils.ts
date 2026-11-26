@@ -34,6 +34,12 @@ export function num(value: unknown) {
   return Number.isFinite(n) ? n : 0;
 }
 
+export function safeNext(value?: string | null, fallback = "/student/dashboard") {
+  const next = String(value || "");
+  if (!next.startsWith("/") || next.startsWith("//") || next.includes("\\") || next.includes("://")) return fallback;
+  return next;
+}
+
 export function inr(paise: number | null | undefined) {
   if (paise === null || paise === undefined) return "Fees on request";
   return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(paise / 100);

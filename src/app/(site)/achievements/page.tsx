@@ -1,13 +1,14 @@
 import { PageHero } from "@/components/page-hero";
 import { getAchievements } from "@/lib/content";
 import { ready } from "@/lib/db";
+import { isCsProgramme } from "@/lib/site-defaults";
 
 export const metadata = { title: "Achievements" };
 export const dynamic = "force-dynamic";
 
 export default async function AchievementsPage() {
   await ready();
-  const items = await getAchievements();
+  const items = (await getAchievements()).filter((item) => !isCsProgramme({ name: item.title, category_name: item.category, course_name: item.category }));
   return (
     <>
       <PageHero kicker="Results" title="Achievements" text="Only achievements added by AJ Classes are shown." />

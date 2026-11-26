@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { all, one } from "./db";
+import { isCsProgramme, onlyCaCma } from "./site-defaults";
 import { hexToRgbChannels, withinSchedule } from "./utils";
 
 export const getSettings = cache(async () => {
@@ -56,14 +57,14 @@ export const getBranding = cache(async () => {
     footer: s.footer_about || "",
     heroFormTitle: s.hero_form_title || "The right course can transform your future.",
     trustLine: s.trust_line || "",
-    shopTitle: s.shop_title || "Our Batches",
-    shopSubtitle: s.shop_subtitle || "Classroom and online batches published by AJ Classes.",
+    shopTitle: s.shop_title || "Buy our popular courses",
+    shopSubtitle: s.shop_subtitle || "CA and CMA courses, each sold with printed books at one fee.",
     navCoursesLabel: s.nav_courses_label || "View Courses",
     navShopLabel: s.nav_shop_label || "Shop",
     navResourcesLabel: s.nav_resources_label || "Resources",
     navEnquireLabel: s.nav_enquire_label || "Enquire Now",
     communityTitle: s.community_title || "Join Our Community",
-    communitySubtitle: s.community_subtitle || "Stay up to date on courses, batches and events.",
+    communitySubtitle: s.community_subtitle || "Stay up to date on courses, books and events.",
     reviewsTitle: s.reviews_title || "Our Students Say We're Gamechangers",
     reviewsKicker: s.reviews_kicker || "Reviews",
     reviewsCta: s.reviews_cta || "View More Testimonials",
@@ -76,7 +77,7 @@ export const getBranding = cache(async () => {
     whyKicker: s.why_kicker || "The AJ Classes Advantage",
     aboutTitle: s.about_title || "About AJ Classes",
     aboutKicker: s.about_kicker || s.tagline || "AJ Classes",
-    coursesIntro: s.courses_intro || "Nine coaching programmes. Fees appear only after a batch is published.",
+    coursesIntro: s.courses_intro || "CA and CMA programmes. Fees appear on a course once it is published.",
     facultyPageTitle: s.faculty_page_title || "Industry Leaders Helping You Find The Way",
     resourceLinks: parseNav(s.nav_resources_json),
   };
@@ -89,7 +90,7 @@ function parseNav(value?: string) {
     ["/achievements", "Achievements"],
     ["/testimonials", "Testimonials"],
     ["/test-series", "Test Series"],
-    ["/shop", "Our Batches"],
+    ["/shop", "Buy our popular courses"],
     ["/books", "Books"],
     ["/branches", "Offline Classrooms"],
     ["/contact", "Contact"],
@@ -119,7 +120,7 @@ export async function getCourses() {
       (SELECT COUNT(*) FROM batches b WHERE b.course_id = c.id AND b.deleted_at IS NULL AND b.status = 'published') AS batch_count
      FROM courses c JOIN course_categories cat ON cat.id = c.category_id
      WHERE c.deleted_at IS NULL AND c.status = 'published' ORDER BY c.sort_order, c.name`,
-  );
+  ).then((rows) => onlyCaCma(rows));
 }
 
 export async function getCourse(slug: string) {
@@ -178,7 +179,7 @@ export async function getShopItems() {
      LEFT JOIN faculties f ON f.id = b.faculty_id
      WHERE b.deleted_at IS NULL AND b.status = 'published' AND c.deleted_at IS NULL AND c.status = 'published' AND b.price_paise > 0
      ORDER BY b.start_date, c.sort_order, b.name`,
-  );
+  ).then((rows) => onlyCaCma(rows));
 }
 
 export async function getFaqs() {
@@ -193,14 +194,28 @@ export async function getBooks() {
   return all<any>("SELECT * FROM books WHERE deleted_at IS NULL AND status = 'published' AND price_paise > 0 ORDER BY sort_order, title");
 }
 
+export async function getFreeResources() {
+  return all<any>(
+    `SELECT m.*, c.name AS course_name, c.slug AS course_slug
+     FROM study_materials m
+     LEFT JOIN courses c ON c.id = m.course_id
+     WHERE m.published = 1 AND m.is_free = 1
+     ORDER BY m.created_at DESC`,
+  ).then((rows) => onlyCaCma(rows));
+}
+
+function hideCs(row: any) {
+  return row && !isCsProgramme(row) ? row : null;
+}
+
 export async function getSellable(type: string, itemId: string) {
   if (type === "book") {
     return one<any>("SELECT * FROM books WHERE id = ? AND deleted_at IS NULL AND status = 'published' AND price_paise > 0", [itemId]);
   }
   if (type === "test_series") {
-    return one<any>("SELECT t.*, c.name AS course_name FROM test_series t LEFT JOIN courses c ON c.id = t.course_id WHERE t.id = ? AND t.deleted_at IS NULL AND t.status = 'published'", [itemId]);
+    return hideCs(await one<any>("SELECT t.*, c.name AS course_name, c.slug AS course_slug FROM test_series t LEFT JOIN courses c ON c.id = t.course_id WHERE t.id = ? AND t.deleted_at IS NULL AND t.status = 'published'", [itemId]));
   }
-  return one<any>(
+  return hideCs(await one<any>(
     `SELECT b.*, c.name AS course_name, c.slug AS course_slug, c.thumbnail, cat.name AS category_name, f.full_name AS faculty_name
      FROM batches b
      JOIN courses c ON c.id = b.course_id
@@ -208,7 +223,7 @@ export async function getSellable(type: string, itemId: string) {
      LEFT JOIN faculties f ON f.id = b.faculty_id
      WHERE b.id = ? AND b.deleted_at IS NULL AND b.status = 'published' AND c.deleted_at IS NULL AND c.status = 'published'`,
     [itemId],
-  );
+  ));
 }
 
 export async function getPartners(kind?: string) {
@@ -229,7 +244,7 @@ export async function getTestSeries() {
     `SELECT t.*, c.name AS course_name FROM test_series t
      LEFT JOIN courses c ON c.id = t.course_id
      WHERE t.deleted_at IS NULL AND t.status = 'published' ORDER BY t.created_at DESC`,
-  );
+  ).then((rows) => onlyCaCma(rows));
 }
 
 export async function logActivity(adminId: string, action: string, entity: string, entityId: string, metadata: unknown, ip = "") {

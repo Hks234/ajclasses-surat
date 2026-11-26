@@ -12,8 +12,8 @@ export default async function BooksPage() {
   const books = await getBooks();
   return (
     <>
-      <PageHero kicker="Books" title="Study books" text="Printed books from AJ Classes for CA, CS and CMA. Each order is packed and sent to your address by physical shipping." />
-      <section className="bg-paper py-12">
+      <PageHero kicker="Books" title="Buy our popular books" text="Printed books for CA and CMA. Each order is packed and sent to your address." />
+      <section className="bg-[#f7fafd] py-12">
         <div className="container-aj grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           {books.length ? books.map((book) => (
             <article key={book.id} className="card overflow-hidden">
@@ -23,7 +23,7 @@ export default async function BooksPage() {
                 {book.description ? <p className="mt-2 text-sm leading-6 text-slate-600">{book.description}</p> : null}
                 <p className="mt-2 text-sm text-slate-500">{Number(book.stock) > 0 ? `${book.stock} copies ready to ship` : "Out of stock"}</p>
                 {book.compare_at_paise > book.price_paise ? <p className="mt-3 text-sm text-slate-400 line-through">{inr(book.compare_at_paise)}</p> : null}
-                <p className="text-2xl font-bold text-orange">{inr(book.price_paise)}</p>
+                <p className="text-2xl font-bold text-plum">{inr(book.price_paise)}</p>
                 {Number(book.stock) > 0 ? <Link href={`/checkout/book/${book.id}`} className="btn-orange mt-4 inline-flex">Buy and ship</Link> : <Link href={`/enquiry?course=${encodeURIComponent(book.title)}`} className="btn-line mt-4 inline-flex">Enquire</Link>}
               </div>
             </article>

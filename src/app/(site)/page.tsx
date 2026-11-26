@@ -1,303 +1,151 @@
 import Link from "next/link";
-import { ArrowDown, MapPin, Phone } from "lucide-react";
-import { getAchievements, getBanners, getBranches, getCourses, getEvents, getFaculty, getFaqs, getPartners, getSection, getSettings, getShopItems, getTestimonials, parseExtra } from "@/lib/content";
+import { BookOpen, Clock3, PenLine, Sparkles } from "lucide-react";
+import { getBooks, getCourses, getFaqs, getSection, getSettings, getShopItems, getTestimonials } from "@/lib/content";
 import { ready } from "@/lib/db";
-import { BannerSlider, EnquiryForm, Stats } from "@/components/widgets";
-import { telLink, waLink } from "@/lib/utils";
-import { HeroFloats, Reveal } from "@/components/motion";
-import { CommunityForm, EventRail, FacultyRail, FaqList, LogoStrip, ProgrammeGrid, ReviewRail, ShopRail } from "@/components/site-ui";
-import { accentLast, Kicker } from "@/components/heading";
-import { defaultBranches, defaultCourses, defaultFaculty, defaultFaqs, defaultHero, defaultSections, defaultTestimonials, heroHighlights, mergeProgrammeCourses, publicBatchCta, publicBatchSubtitle, publicBatchTitle, whyCards } from "@/lib/site-defaults";
+import { CourseOffers } from "@/components/course-offers";
+import { FaqList, ReviewRail } from "@/components/site-ui";
+import { StudyPlanner } from "@/components/study-planner";
+import { defaultCourses, defaultFaqs, defaultTestimonials, mergeProgrammeCourses, onlyCaCma, publicCopy } from "@/lib/site-defaults";
+import { inr } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-function highlightTitle(title: string, highlight?: string) {
-  if (highlight && title.includes(highlight)) {
-    const [before, after] = title.split(highlight);
-    return <>{before}<span className="text-orange">{highlight}</span>{after}</>;
-  }
-  const match = title.match(/(CA, CS & CMA|CA · CS · CMA|CA, CS and CMA)/i);
-  if (match && match.index !== undefined) {
-    return <>{title.slice(0, match.index)}<span className="text-orange">{match[0]}</span>{title.slice(match.index + match[0].length)}</>;
-  }
-  const words = title.split(" ");
-  if (words.length > 3) {
-    return <>{words.slice(0, -3).join(" ")} <span className="text-orange">{words.slice(-3).join(" ")}</span></>;
-  }
-  return title;
-}
+const features = [
+  { icon: PenLine, title: "Concepts in class", body: "Each topic is taught for understanding, then practised the way the exam asks it." },
+  { icon: Sparkles, title: "CA and CMA only", body: "Foundation, intermediate and final for Chartered Accountancy and Cost Accountancy." },
+  { icon: BookOpen, title: "Books included", body: "Every popular course is sold with printed books. The fee stays the same." },
+  { icon: Clock3, title: "A plan you can start today", body: "Use the attempt planner on this page to split subjects across the week." },
+];
 
 export default async function HomePage() {
-  let hero: any = defaultHero;
-  let why: any = defaultSections.why;
-  let programmes: any = defaultSections.programmes;
-  let alumni: any = defaultSections.alumni;
-  let faqsSection: any = defaultSections.faqs;
-  let community: any = defaultSections.community;
-  let counsellor: any = defaultSections.counsellor;
-  let shopSection: any = defaultSections.shop;
-  let placement: any = defaultSections.placement;
-  let eventsSection: any = defaultSections.events;
-  let reviewsSection: any = defaultSections.reviews;
-  let facultySection: any = defaultSections.faculty_home;
-  let courses: any[] = defaultCourses;
-  let faculty: any[] = defaultFaculty;
-  let achievements: any[] = [];
-  let testimonials: any[] = defaultTestimonials;
-  let settings: Record<string, string> = {};
-  let branches: any[] = defaultBranches;
-  let topBanners: any[] = [];
-  let midBanners: any[] = [];
+  let courses = onlyCaCma(defaultCourses);
   let shop: any[] = [];
+  let books: any[] = [];
+  let testimonials: any[] = defaultTestimonials.filter((item) => !/cs student/i.test(item.course_name));
   let faqs: any[] = defaultFaqs;
-  let partners: any[] = [];
-  let events: any[] = [];
+  let settings: Record<string, string> = {};
+  let about = "";
   try {
     await ready();
-    const loaded = await Promise.all([
-      getSection("hero"), getSection("why"), getSection("programmes"), getSection("alumni"), getSection("faqs"), getSection("community"), getSection("counsellor"), getSection("shop"), getSection("placement"), getSection("events"), getSection("reviews"), getSection("faculty_home"),
-      getCourses(), getFaculty(), getAchievements(), getTestimonials(), getSettings(), getBranches(), getBanners("home_top"), getBanners("home_mid"), getShopItems(), getFaqs(), getPartners(), getEvents(),
+    const [loadedShop, loadedBooks, loadedTestimonials, loadedFaqs, loadedSettings, loadedAbout, loadedCourses] = await Promise.all([
+      getShopItems(), getBooks(), getTestimonials(), getFaqs(), getSettings(), getSection("why"), getCourses(),
     ]);
-    hero = loaded[0] || defaultHero;
-    why = loaded[1] || defaultSections.why;
-    programmes = loaded[2] || defaultSections.programmes;
-    alumni = loaded[3] || defaultSections.alumni;
-    faqsSection = loaded[4] || defaultSections.faqs;
-    community = loaded[5] || defaultSections.community;
-    counsellor = loaded[6] || defaultSections.counsellor;
-    shopSection = loaded[7] || defaultSections.shop;
-    placement = loaded[8] || defaultSections.placement;
-    eventsSection = loaded[9] || defaultSections.events;
-    reviewsSection = loaded[10] || defaultSections.reviews;
-    facultySection = loaded[11] || defaultSections.faculty_home;
-    courses = mergeProgrammeCourses(loaded[12] as any[]);
-    faculty = (loaded[13] as any[]).length ? loaded[13] as any[] : defaultFaculty;
-    achievements = loaded[14] as any[];
-    testimonials = (loaded[15] as any[]).length ? loaded[15] as any[] : defaultTestimonials;
-    settings = loaded[16] as Record<string, string>;
-    branches = (loaded[17] as any[]).length ? loaded[17] as any[] : defaultBranches;
-    topBanners = loaded[18] as any[];
-    midBanners = loaded[19] as any[];
-    shop = loaded[20] as any[];
-    faqs = (loaded[21] as any[]).length ? loaded[21] as any[] : defaultFaqs;
-    partners = loaded[22] as any[];
-    events = loaded[23] as any[];
+    shop = loadedShop as any[];
+    courses = onlyCaCma(mergeProgrammeCourses(loadedCourses as any[]));
+    books = loadedBooks as any[];
+    if ((loadedTestimonials as any[]).length) testimonials = (loadedTestimonials as any[]).filter((item) => !isCsReview(item));
+    if ((loadedFaqs as any[]).length) faqs = loadedFaqs as any[];
+    settings = loadedSettings as Record<string, string>;
+    about = publicCopy((loadedAbout as any)?.subtitle || "");
   } catch (error) {
     console.error("[aj-classes] Homepage is using built-in content while the database reconnects.", error);
   }
-  const extra = parseExtra(hero?.extra_json);
-  const ctas = extra.ctas || [];
-  const whyExtra = parseExtra(why?.extra_json);
-  const features = whyCards(whyExtra);
-  const trust = heroHighlights(extra.trust);
-  const heroStats = extra.stats || [
-    settings.stat_students ? { value: settings.stat_students, label: "Total Students" } : { value: String(branches.length || 3), label: "Surat Branches" },
-    settings.stat_courses ? { value: settings.stat_courses, label: "Courses Offered" } : { value: String(courses.length), label: "Courses Offered" },
-    settings.stat_faculty ? { value: settings.stat_faculty, label: "Expert Faculty" } : { value: String(faculty.length || 1), label: "Expert Faculty" },
-    settings.stat_years ? { value: settings.stat_years, label: "Years of Experience" } : { value: "CA · CS · CMA", label: "Professional Programmes" },
+
+  const stats = [
+    { value: settings.stat_years || "CA", label: "Led by Aditya Jhawar" },
+    { value: settings.stat_students || "3", label: "Surat classrooms" },
+    { value: String(courses.length || 6), label: "CA and CMA levels" },
+    { value: settings.stat_faculty || "1", label: "Faculty team" },
   ];
-  const numericStats = [
-    { label: "Total Students", value: settings.stat_students },
-    { label: "Courses Offered", value: settings.stat_courses },
-    { label: "Expert Faculty", value: settings.stat_faculty },
-    { label: "Years of Experience", value: settings.stat_years },
-  ].filter((item) => item.value && Number(item.value) > 0);
-  const formTitle = extra.form_title || settings.hero_form_title || "The right course can transform your future.";
-  const allCtas = (ctas.length ? ctas : [{ label: hero?.cta_label || "Explore Our Courses", href: hero?.cta_href || "/courses" }]).map((item: any, index: number) => ({
-    label: item.label || (index ? "Enquire Now" : "Explore Our Courses"),
-    href: item.href && item.href !== "#" ? item.href : (index ? "/enquiry" : "/courses"),
-  }));
-  const primaryCta = allCtas[0];
-  const secondaryCta = allCtas[1];
-  const awardLogos = partners.filter((item) => item.kind === "award");
-  const programmeExtra = parseExtra(programmes?.extra_json);
 
   return (
-    <div>
-      <section className="hero-grid">
-        {hero?.image_url ? <div className="hero-media"><img src={hero.image_url} alt="" /></div> : <div className="hero-media hero-orbs" />}
-        <div className="hero-net" />
-        <HeroFloats labels={courses.map((course) => course.name)} />
-        <div className="hero-inner container-aj py-12 lg:min-h-[540px] lg:py-16">
-          <Reveal className="max-w-[560px]">
-            <h1 className="font-display text-[40px] font-bold leading-[50px] tracking-[-0.02em] sm:text-[48px] sm:leading-[60px]">{highlightTitle(hero?.title || "Your Journey to CA, CS & CMA Starts Here.", extra.highlight)}</h1>
-            <p className="mt-5 max-w-[540px] text-[16px] leading-6 tracking-[-0.02em] text-white/90">{hero?.subtitle}</p>
-            <div className="mt-7 flex flex-wrap items-center gap-3">
-              <Link href={primaryCta.href} className="btn-ghost">
-                {primaryCta.label} <ArrowDown size={18} />
-              </Link>
-              {secondaryCta ? <Link href={secondaryCta.href} className="btn-ghost">{secondaryCta.label}</Link> : null}
-            </div>
-            <div className="mt-8 space-y-3 text-[15px] font-medium">
-              {trust.map((item: any, index: number) => (
-                <p key={index} className="flex items-center gap-2.5">
-                  <span className="text-orange">★</span> {item.label || item}
-                </p>
-              ))}
-            </div>
-          </Reveal>
-        </div>
-        <Reveal delay={120} className="hero-form-dock mx-4 mb-8 lg:mx-0 lg:mb-0">
-          <div className="w-full max-w-[300px] rounded-[10px] bg-white p-4 text-ink shadow-lift">
-            <EnquiryForm courses={courses} branches={branches} source="hero" variant="hero" title={formTitle} />
-          </div>
-        </Reveal>
-        <div className="hero-inner">
-          <div className="container-aj grid gap-6 py-8 sm:grid-cols-2 lg:grid-cols-4">
-            {heroStats.map((item: any, index: number) => (
-              <div key={item.label} className={`px-4 ${index ? "lg:border-l lg:border-white/20" : ""}`}>
-                <p className="stat-number">{item.value}</p>
-                <p className="stat-label">{item.label}</p>
-              </div>
-            ))}
-          </div>
-          <div className="stats-line" />
-        </div>
-      </section>
-
-      <BannerSlider banners={topBanners} />
-
-      <section id="programmes" className="bg-plum py-16 text-white">
-        <div className="container-aj text-center">
-          <Kicker>{programmeExtra.kicker || "Our Courses"}</Kicker>
-          <h2 className="mt-4 font-display text-[32px] font-normal leading-10 text-white">{accentLast(programmes?.title || "Explore Our Programmes")}</h2>
-          <p className="mx-auto mt-3 max-w-2xl text-white/70">{programmes?.subtitle}</p>
-        </div>
-        <div className="container-aj">
-          <ProgrammeGrid courses={courses} />
-          <div className="mt-4 text-center">
-            <Link href={programmes?.cta_href || "/courses"} className="btn-ghost">{programmes?.cta_label || "View All Programmes"}</Link>
-          </div>
-        </div>
-      </section>
-
-      <section className="bg-plum pb-16 text-white">
-        <div className="container-aj text-center">
-          <Kicker>{parseExtra(shopSection?.extra_json).kicker === "Shop" ? "Our Batches" : parseExtra(shopSection?.extra_json).kicker || "Our Batches"}</Kicker>
-          <h2 className="mt-4 font-display text-[32px] font-normal leading-10">{accentLast(publicBatchTitle(shopSection?.title || settings.shop_title))}</h2>
-          <p className="mx-auto mt-3 max-w-2xl text-white/70">{publicBatchSubtitle(shopSection?.subtitle || settings.shop_subtitle)}</p>
-        </div>
-        <div className="container-aj mt-4">
-          <ShopRail items={shop} />
-          <div className="mt-6 text-center"><Link href={shopSection?.cta_href || "/shop"} className="btn-orange">{publicBatchCta(shopSection?.cta_label)}</Link></div>
-        </div>
-      </section>
-
-      {awardLogos.length ? (
-        <section className="bg-white py-12">
-          <div className="container-aj text-center">
-            <Kicker dark>{settings.awards_kicker || "Recognition"}</Kicker>
-            <h2 className="mt-4 font-display text-[32px] font-normal leading-10 text-plum">{accentLast(settings.awards_title || "Our Excellence Attested")}</h2>
-          </div>
-          <LogoStrip items={awardLogos} />
-        </section>
-      ) : null}
-
-      <BannerSlider banners={midBanners} />
-
-      <section className="bg-plum py-16 text-white">
-          <div className="container-aj">
-            <Reveal className="text-center">
-              <Kicker>{settings.why_kicker || "The AJ Classes Advantage"}</Kicker>
-              <h2 className="mt-4 font-display text-[32px] font-normal leading-10">{accentLast(/why students choose aj classes/i.test(why?.title || "") ? "Why Students Choose Us" : (why?.title || "Why Students Choose Us"))}</h2>
-              <p className="mx-auto mt-2 max-w-2xl text-white/70">{why?.subtitle}</p>
-            </Reveal>
-            <div className="mt-10 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-              {features.map((feature: any, index: number) => (
-                <Reveal key={feature.title} delay={index * 40}>
-                  <article className="h-full rounded-[16px] bg-white p-5 text-ink">
-                    <p className="font-display text-3xl font-bold text-orange">{String(index + 1).padStart(2, "0")}</p>
-                    <h3 className="mt-3 font-display text-xl font-semibold text-plum">{feature.title}</h3>
-                    <p className="mt-2 text-sm leading-6 text-slate-600">{feature.body}</p>
-                  </article>
-                </Reveal>
-              ))}
-            </div>
-          </div>
-        </section>
-
-      <section className="bg-paper py-16">
-          <div className="container-aj">
-            <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <Kicker dark>{parseExtra(reviewsSection?.extra_json).kicker || settings.reviews_kicker || "Reviews"}</Kicker>
-                <h2 className="mt-3 font-display text-[32px] font-normal leading-10 text-plum">{accentLast(reviewsSection?.title || settings.reviews_title || "Our Students Say We're Gamechangers")}</h2>
-              </div>
-              <Link href={reviewsSection?.cta_href || "/testimonials"} className="font-semibold text-orange">{reviewsSection?.cta_label || settings.reviews_cta || "View More Testimonials"}</Link>
-            </div>
-            {testimonials.some((item) => item.is_demo) ? <p className="mb-4 rounded-[10px] bg-cream px-4 py-3 text-sm font-semibold text-plum">Demonstration cards are shown until genuine student reviews are approved. They are not verified reviews.</p> : null}
-            <ReviewRail items={testimonials.slice(0, 8)} />
-          </div>
-        </section>
-
-      <section className="bg-plum py-16 text-white">
-          <div className="container-aj">
-            <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <Kicker>{parseExtra(facultySection?.extra_json).kicker || settings.faculty_section_kicker || "Faculty"}</Kicker>
-                <h2 className="mt-3 font-display text-[32px] font-normal leading-10">{accentLast(facultySection?.title || settings.faculty_section_title || "Industry Leaders Helping You Find The Way")}</h2>
-              </div>
-              <Link href={facultySection?.cta_href || "/faculty"} className="text-orange">{facultySection?.cta_label || settings.faculty_section_cta || "View More"}</Link>
-            </div>
-            <FacultyRail faculty={faculty} />
-          </div>
-        </section>
-
-      <section className="bg-plum py-16 text-white">
-          <div className="container-aj">
-            <Kicker>{parseExtra(eventsSection?.extra_json).kicker || "Campus"}</Kicker>
-            <h2 className="mt-4 font-display text-[32px] font-normal leading-10">{accentLast(eventsSection?.title || "Building Futures Beyond The Classroom")}</h2>
-            <p className="mt-3 max-w-2xl text-white/70">{eventsSection?.subtitle}</p>
-            <div className="mt-8"><EventRail items={events} /></div>
-          </div>
-        </section>
-
-      {numericStats.length ? <section className="py-16"><div className="container-aj"><Stats items={numericStats} /></div></section> : null}
-
-        <section className="bg-white py-16">
-          <div className="container-aj grid items-start gap-10 lg:grid-cols-[.9fr_1.1fr]">
-            <div>
-              <Kicker dark>FAQ</Kicker>
-              <h2 className="mt-4 font-display text-[32px] font-normal leading-10 text-plum">{accentLast(faqsSection?.title || "You Asked, We Answered")}</h2>
-              <p className="mt-3 text-slate-600">{faqsSection?.subtitle}</p>
-            </div>
-            <FaqList items={faqs} />
-          </div>
-        </section>
-
-      <section className="bg-cream py-16">
-        <div className="container-aj grid gap-8 lg:grid-cols-2">
+    <div className="bg-[#f4f8fc] text-ink">
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#163a5c] via-[#2f6fa3] to-[#8ec4ea] text-white">
+        <div className="mx-auto grid min-h-[460px] max-w-[1200px] items-center gap-10 px-4 py-16 lg:grid-cols-[1.15fr_.85fr] lg:py-20">
           <div>
-            <Kicker dark>{parseExtra(counsellor?.extra_json).kicker || "Enquire"}</Kicker>
-            <h2 className="mt-4 font-display text-[32px] font-normal leading-10 text-plum">{accentLast(counsellor?.title || settings.counsellor_title || "Our Counsellor Can Clear Any Confusion")}</h2>
-            <p className="mt-3 text-slate-600">{counsellor?.subtitle || settings.counsellor_subtitle}</p>
-            <div className="mt-6"><EnquiryForm courses={courses} branches={branches} /></div>
+            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-sky-100">AJ Classes · Aditya Jhawar</p>
+            <h1 className="mt-3 font-display text-[42px] font-bold leading-[1.12] tracking-tight text-white sm:text-6xl">Namaste.<br />Your CA and CMA journey starts here.</h1>
+            <p className="mt-5 max-w-xl text-lg leading-8 text-sky-50">{publicCopy(settings.tagline) || "Classroom coaching and an online student portal for Chartered Accountancy and Cost Accountancy, taught by Aditya Jhawar."}</p>
+            <Link href="/shop" className="mt-8 inline-flex items-center rounded-md bg-white px-8 py-3 text-lg font-bold text-plum shadow-card hover:bg-sky-50">Get started</Link>
           </div>
-          <div className="space-y-4">
-            <h3 className="font-display text-2xl font-semibold text-plum">{settings.experts_title || "Contact Our Programme Experts"}</h3>
-            {branches.map((branch) => (
-              <article key={branch.id} className="card p-5">
-                <p className="flex items-center gap-2 font-display font-semibold text-plum"><MapPin size={16} className="text-orange" />{branch.name}</p>
-                <p className="mt-2 text-sm leading-6 text-slate-600">{branch.address}</p>
-                <div className="mt-3 flex gap-3 text-sm font-semibold">
-                  <a className="text-plum" href={telLink(branch.phone)}><Phone size={14} className="inline" /> {branch.phone}</a>
-                  <a className="text-orange" href={waLink(branch.whatsapp || branch.phone, "Hello AJ Classes")}>WhatsApp</a>
-                  <Link href={`/enquiry?branch=${branch.id}`}>Enquire</Link>
-                </div>
+          <div className="grid grid-cols-2 gap-4">
+            {stats.map((item) => (
+              <article key={item.label} className="rounded-2xl bg-white/15 p-5 backdrop-blur">
+                <p className="font-display text-3xl font-bold text-white">{item.value}</p>
+                <p className="mt-1 text-sm text-sky-100">{item.label}</p>
               </article>
             ))}
           </div>
         </div>
       </section>
 
-        <section className="bg-plum py-12 text-white lg:hidden">
-          <div className="container-aj">
-            <h2 className="font-display text-3xl font-bold">{community?.title || "Join Our Community"}</h2>
-            <p className="mt-2 text-white/70">{community?.subtitle}</p>
-            <div className="mt-5"><CommunityForm title={community?.cta_label} /></div>
+      <section className="mx-auto grid max-w-[1200px] gap-6 px-4 pb-6 md:grid-cols-2 xl:grid-cols-4">
+        {features.map((feature) => (
+          <article key={feature.title} className="rounded-2xl bg-white p-5">
+            <feature.icon className="text-purple" size={28} />
+            <h2 className="mt-3 font-display text-xl font-semibold">{feature.title}</h2>
+            <p className="mt-2 text-sm leading-6 text-slate-600">{feature.body}</p>
+          </article>
+        ))}
+      </section>
+
+      <section className="mx-auto max-w-[1200px] px-4 py-12">
+        <h2 className="font-display text-4xl font-semibold">Our journey</h2>
+        <div className="mt-3 h-1 w-16 rounded bg-sky-400" />
+        <p className="mt-5 max-w-3xl text-lg leading-8 text-slate-700">{about || "AJ Classes is Aditya Jhawar’s coaching institute for CA and CMA. Students learn in Surat classrooms at Parvat Patiya, Vesu and Pal, and continue in the student portal after they buy a course."}</p>
+      </section>
+
+      <section className="mx-auto max-w-[1200px] px-4 pb-14">
+        <h2 className="font-display text-4xl font-semibold">Plan your attempt</h2>
+        <p className="mt-2 max-w-2xl text-slate-600">Pick a CA or CMA level, the attempt month and how many hours you can study. The week fills in from there.</p>
+        <div className="mt-6"><StudyPlanner /></div>
+      </section>
+
+      <section className="bg-white py-14">
+        <div className="mx-auto max-w-[1200px] px-4">
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+            <h2 className="font-display text-4xl font-semibold">Buy our popular courses</h2>
+            <Link href="/shop" className="text-sm font-semibold text-purple">View all courses</Link>
+          </div>
+          <CourseOffers items={shop} courses={courses} />
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-[1200px] px-4 py-14">
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+          <h2 className="font-display text-4xl font-semibold">Buy our popular books</h2>
+          <Link href="/books" className="btn-orange">Get your books now</Link>
+        </div>
+        {books.length ? (
+          <div className="programme-rail">
+            {books.map((book) => (
+              <article key={book.id} className="programme-card overflow-hidden rounded-2xl border border-sky-100 bg-white">
+                {book.image_url ? <img src={book.image_url} alt="" className="h-44 w-full object-cover" /> : <div className="flex h-44 items-center justify-center bg-sky-100 font-display text-2xl font-semibold text-plum">AJ Books</div>}
+                <div className="p-4">
+                  <h3 className="font-display text-lg font-semibold">{book.title}</h3>
+                  <p className="mt-2 font-display text-2xl font-bold">{inr(book.price_paise)}</p>
+                  {book.compare_at_paise > book.price_paise ? <p className="text-sm text-slate-400 line-through">{inr(book.compare_at_paise)}</p> : null}
+                  <Link href={`/checkout/book/${book.id}`} className="btn-line mt-3">Buy and ship</Link>
+                </div>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <p className="rounded-2xl border border-dashed border-sky-200 bg-white p-8 text-slate-600">Printed books show up here after they are published with a price and stock.</p>
+        )}
+      </section>
+
+      {testimonials.length ? (
+        <section className="bg-white py-14">
+          <div className="mx-auto max-w-[1200px] px-4">
+            <h2 className="mb-6 font-display text-4xl font-semibold">Students on AJ Classes</h2>
+            <ReviewRail items={testimonials.slice(0, 8)} />
           </div>
         </section>
+      ) : null}
+
+      <section className="mx-auto grid max-w-[1200px] gap-8 px-4 py-14 lg:grid-cols-[.8fr_1.2fr]">
+        <div>
+          <h2 className="font-display text-4xl font-semibold">Questions</h2>
+          <p className="mt-3 text-slate-600">Fees, books, classrooms and the student portal.</p>
+        </div>
+        <FaqList items={faqs.map((item) => ({ ...item, question: publicCopy(item.question), answer: publicCopy(item.answer) }))} />
+      </section>
     </div>
   );
+}
+
+function isCsReview(item: { course_name?: string; review_text?: string }) {
+  return /\bcs\b|company secretary/i.test(`${item.course_name || ""} ${item.review_text || ""}`);
 }

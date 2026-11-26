@@ -106,20 +106,20 @@ export function heroHighlights(trust?: { label?: string }[]) {
 }
 
 export function publicBatchTitle(title?: string | null) {
-  if (!title || /buy a published batch|open the shop|buy a batch/i.test(title)) return "Our Batches";
-  return title;
+  if (!title || /buy a published batch|open the shop|buy a batch|our batches/i.test(title)) return "Buy our popular courses";
+  return publicCopy(title);
 }
 
 export function publicBatchSubtitle(text?: string | null) {
   if (!text || /pay for a live batch|published batches with fees|start learning in the student portal/i.test(text)) {
-    return "Classroom and online batches published by AJ Classes. Choose a batch and continue in the student portal after payment.";
+    return "CA and CMA courses, each sold with printed books at one fee.";
   }
-  return text;
+  return publicCopy(text);
 }
 
 export function publicBatchCta(label?: string | null) {
-  if (!label || /open the shop|buy a batch|buy a published/i.test(label)) return "View our batches";
-  return label;
+  if (!label || /open the shop|buy a batch|buy a published|view our batches/i.test(label)) return "Buy our popular courses";
+  return publicCopy(label);
 }
 
 export function mergeProgrammeCourses(loaded?: any[]) {
@@ -142,4 +142,33 @@ export function courseDisplayName(name?: string) {
   const value = String(name || "");
   if (/^cs[-\s]?(eet|cseet)$/i.test(value)) return "CS CSEET";
   return value;
+}
+
+export function isCsProgramme(item?: { name?: string; slug?: string; category_name?: string; course_name?: string; course_slug?: string } | null) {
+  const text = `${item?.slug || ""} ${item?.name || ""} ${item?.course_slug || ""} ${item?.course_name || ""} ${item?.category_name || ""}`;
+  return /\bcs\b|cseet|company secretary/i.test(text);
+}
+
+export function onlyCaCma<T extends { name?: string; slug?: string; category_name?: string; course_name?: string; course_slug?: string }>(rows: T[]) {
+  return rows.filter((row) => !isCsProgramme(row));
+}
+
+export function publicCopy(text?: string | null) {
+  return String(text || "")
+    .replace(/,\s*CS\b/gi, "")
+    .replace(/\bCS\s*,\s*/gi, "")
+    .replace(/\s·\s*CS\s·\s*/gi, " · ")
+    .replace(/\bCS\s*&\s*/gi, "")
+    .replace(/\bour batches\b/gi, "our popular courses")
+    .replace(/\bbatches\b/gi, "courses")
+    .replace(/\bbatch\b/gi, "course")
+    .replace(/with books or without books[^.]*\./gi, "Books are included at one fee.")
+    .replace(/\s{2,}/g, " ")
+    .replace(/\s+([,.])/g, "$1")
+    .trim();
+}
+
+export function bookPrices(item?: { price_paise?: number } | null) {
+  const withBooks = Number(item?.price_paise || 0);
+  return { withBooks, withoutBooks: withBooks, split: false };
 }

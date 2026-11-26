@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PageHero } from "@/components/page-hero";
 import { getFaculty, getSettings } from "@/lib/content";
 import { ready } from "@/lib/db";
+import { publicCopy } from "@/lib/site-defaults";
 import { initials } from "@/lib/utils";
 
 export const metadata = { title: "Faculty" };
@@ -20,8 +21,8 @@ export default async function FacultyPage() {
               {person.photo_url ? <img src={person.photo_url} alt={person.full_name} /> : <div className="faculty-fallback flex items-center justify-center bg-purple font-display text-5xl font-bold text-white">{initials(person.full_name)}</div>}
               <div className="faculty-meta">
                 <h2 className="font-display text-lg font-semibold">{person.full_name}</h2>
-                <p className="text-sm text-orange">{person.qualification}</p>
-                <p className="mt-1 text-xs text-white/70">{person.specialization}{person.experience ? ` · ${person.experience}` : ""}</p>
+                <p className="text-sm text-orange">{publicCopy(person.qualification)}</p>
+                <p className="mt-1 text-xs text-white/70">{publicCopy(person.specialization)}{person.experience ? ` · ${person.experience}` : ""}</p>
               </div>
             </article>
           ))}
@@ -30,8 +31,8 @@ export default async function FacultyPage() {
           {faculty.map((person) => (
             <article key={`${person.id}-bio`} className="rounded-[12px] bg-white p-5 text-ink">
               <h3 className="font-display text-xl font-semibold text-plum">{person.full_name}</h3>
-              <p className="mt-2 text-sm leading-6 text-slate-600">{person.biography}</p>
-              <p className="mt-2 text-sm font-semibold">Subjects: {person.subjects}</p>
+              <p className="mt-2 text-sm leading-6 text-slate-600">{publicCopy(person.biography)}</p>
+              <p className="mt-2 text-sm font-semibold">Subjects: {publicCopy(person.subjects)}</p>
               <div className="mt-3 flex gap-3 text-sm font-bold text-purple">
                 {person.instagram ? <a href={person.instagram}>Instagram</a> : null}
                 {person.linkedin ? <a href={person.linkedin}>LinkedIn</a> : null}

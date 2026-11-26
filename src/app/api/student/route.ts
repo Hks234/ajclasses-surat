@@ -118,7 +118,7 @@ export async function GET(req: Request) {
   if (!materialId) return bad("Missing file.");
   const material = await one<any>("SELECT * FROM study_materials WHERE id = ? AND published = 1", [materialId]);
   if (!material || !fs.existsSync(material.file_path)) return new Response("Not found", { status: 404 });
-  if (session.role !== "admin") {
+  if (session.role !== "admin" && Number(material.is_free) !== 1) {
     const access = await one(
       `SELECT e.id FROM enrollments e WHERE e.user_id = ? AND e.status = 'active' AND (
         (e.batch_id IS NOT NULL AND e.batch_id = ?) OR

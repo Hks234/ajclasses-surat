@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHero } from "@/components/page-hero";
 import { one, ready } from "@/lib/db";
+import { isCsProgramme } from "@/lib/site-defaults";
 import { inr } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -9,8 +10,8 @@ export const dynamic = "force-dynamic";
 export default async function SeriesPage({ params }: { params: Promise<{ slug: string }> }) {
   await ready();
   const { slug } = await params;
-  const series = await one<any>("SELECT * FROM test_series WHERE slug = ? AND deleted_at IS NULL AND status = 'published'", [slug]);
-  if (!series) notFound();
+  const series = await one<any>("SELECT t.*, c.name AS course_name, c.slug AS course_slug FROM test_series t LEFT JOIN courses c ON c.id = t.course_id WHERE t.slug = ? AND t.deleted_at IS NULL AND t.status = 'published'", [slug]);
+  if (!series || isCsProgramme(series)) notFound();
   return (
     <>
       <PageHero kicker={series.subject || "Test series"} title={series.title} text={series.description} />

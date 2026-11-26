@@ -2,6 +2,7 @@ import { PageHero } from "@/components/page-hero";
 import { EnquiryForm } from "@/components/widgets";
 import { getBranches, getCourses } from "@/lib/content";
 import { ready } from "@/lib/db";
+import { onlyCaCma } from "@/lib/site-defaults";
 
 export const metadata = { title: "Enquire Now" };
 export const dynamic = "force-dynamic";
@@ -9,7 +10,8 @@ export const dynamic = "force-dynamic";
 export default async function EnquiryPage({ searchParams }: { searchParams: Promise<{ course?: string; branch?: string }> }) {
   await ready();
   const query = await searchParams;
-  const [courses, branches] = await Promise.all([getCourses(), getBranches()]);
+  const [loadedCourses, branches] = await Promise.all([getCourses(), getBranches()]);
+  const courses = onlyCaCma(loadedCourses);
   const matchedCourse = courses.find((course) => course.slug === query.course || course.name === query.course || course.id === query.course);
   return (
     <>

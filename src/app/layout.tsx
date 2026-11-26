@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { Montserrat, Poppins } from "next/font/google";
 import "./globals.css";
 import { ready } from "@/lib/db";
-import { getBranding, getSettings, getTheme } from "@/lib/content";
+import { getBranding, getSettings } from "@/lib/content";
+import { publicCopy } from "@/lib/site-defaults";
 import { pageUrl } from "@/lib/utils";
 
 const poppins = Poppins({
@@ -26,10 +27,10 @@ export async function generateMetadata(): Promise<Metadata> {
     const branding = await getBranding();
     return {
       metadataBase: new URL(pageUrl()),
-      title: { default: settings.seo_title || "AJ Classes", template: "%s · AJ Classes" },
-      description: settings.seo_description,
+      title: { default: publicCopy(settings.seo_title) || "AJ Classes | CA and CMA Coaching", template: "%s · AJ Classes" },
+      description: publicCopy(settings.seo_description) || "CA and CMA coaching by Aditya Jhawar, with printed books included in every course.",
       icons: { icon: branding.favicon || "/icon.svg" },
-      openGraph: { title: settings.seo_title || "AJ Classes", description: settings.seo_description, url: pageUrl(), siteName: "AJ Classes", type: "website" },
+      openGraph: { title: publicCopy(settings.seo_title) || "AJ Classes | CA and CMA Coaching", description: publicCopy(settings.seo_description), url: pageUrl(), siteName: "AJ Classes", type: "website" },
       alternates: { canonical: pageUrl() },
     };
   } catch {
@@ -38,17 +39,16 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  let theme = {
-    plum: "#071A36",
-    purple: "#1A4BCC",
-    orange: "#EE8F22",
-    plumRgb: "7 26 54",
-    purpleRgb: "26 75 204",
-    orangeRgb: "238 143 34",
+  const theme = {
+    plum: "#1E4E78",
+    purple: "#3B82C4",
+    orange: "#4C97D8",
+    plumRgb: "30 78 120",
+    purpleRgb: "59 130 196",
+    orangeRgb: "76 151 216",
   };
   try {
     await ready();
-    theme = await getTheme();
   } catch {}
   return (
     <html lang="en" className={`${poppins.variable} ${montserrat.variable}`} data-scroll-behavior="smooth">

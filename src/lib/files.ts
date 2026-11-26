@@ -92,7 +92,7 @@ export async function backfillMediaToDatabase() {
   for (const row of rows) {
     const fromColumn = asFileBuffer(row.file_data);
     const disk = mediaDiskPath(row.path || "", row.filename);
-    const fromDisk = !fromColumn?.length && disk && fs.existsSync(disk) ? fs.readFileSync(disk) : null;
+    const fromDisk = !fromColumn?.length && disk && fs.existsSync(/*turbopackIgnore: true*/ disk) ? fs.readFileSync(/*turbopackIgnore: true*/ disk) : null;
     const file = fromColumn?.length ? fromColumn : fromDisk;
     if (!file?.length) continue;
     await run("UPDATE media_assets SET file_data = ?, file_b64 = ?, size_bytes = ? WHERE id = ?", [file, file.toString("base64"), file.length, row.id]);

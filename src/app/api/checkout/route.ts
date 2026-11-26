@@ -15,12 +15,14 @@ export async function POST(req: Request) {
   const type: CheckoutType = body.type === "test_series" ? "test_series" : body.type === "book" ? "book" : "batch";
   const itemId = String(body.itemId || "");
   const coupon = body.coupon ? String(body.coupon) : undefined;
-  const shipping = type === "book" ? readShipping(body) : null;
+  const includeBooks = type === "batch";
+  const needsAddress = type === "book" || type === "batch";
+  const shipping = needsAddress ? readShipping(body) : null;
   if (shipping && "error" in shipping && body.action !== "quote" && body.action !== "verify-demo" && body.action !== "verify-razorpay") return bad(shipping.error);
   if (body.action === "quote") {
-    const quote = await quoteProduct(type, itemId, session.id, coupon);
+    const quote = await quoteProduct(type, itemId, session.id, coupon, includeBooks);
     if ("error" in quote && quote.error) return bad(quote.error);
-    return json({ amount: quote.payable, discount: quote.discount, list: quote.product.price_paise, title: type === "batch" ? quote.product.name : quote.product.title });
+    return json({ amount: quote.payable, discount: quote.discount, list: quote.product.price_paise, title: type === "batch" ? quote.product.name : quote.product.title, includeBooks });
   }
   if (body.action === "verify-demo") {
     const result = await verifyDemo(String(body.paymentId || ""), String(body.demoToken || ""), session.id);
@@ -32,7 +34,7 @@ export async function POST(req: Request) {
     if ("error" in result && result.error) return bad(result.error);
     return json({ ok: true });
   }
-  const created = await createCheckout(session.id, type, itemId, coupon, shipping && "shipping" in shipping ? shipping.shipping : undefined);
+  const created = await createCheckout(session.id, type, itemId, coupon, shipping && "shipping" in shipping ? shipping.shipping : undefined, includeBooks);
   if ("error" in created && created.error) return bad(created.error);
   return json(created);
 }

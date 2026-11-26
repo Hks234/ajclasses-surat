@@ -4,18 +4,18 @@
 
 :root {
   color-scheme: light;
-  --plum: #071A36;
-  --purple: #1A4BCC;
-  --orange: #EE8F22;
-  --ink: #333333;
-  --plum-rgb: 7 26 54;
-  --purple-rgb: 26 75 204;
-  --orange-rgb: 238 143 34;
+  --plum: #1A4468;
+  --purple: #3E86C0;
+  --orange: #5BA4D6;
+  --ink: #243444;
+  --plum-rgb: 26 68 104;
+  --purple-rgb: 62 134 192;
+  --orange-rgb: 91 164 214;
 }
 
 html { scroll-behavior: smooth; }
 body {
-  background: #fff;
+  background: #f4f8fc;
   color: var(--ink);
   font-family: var(--font-montserrat), "Montserrat", Helvetica, Arial, Lucida, sans-serif;
   font-size: 16px;
@@ -31,7 +31,7 @@ h3 { font-size: 24px; line-height: 32px; font-weight: 600; }
 
 @layer components {
   .container-aj { @apply mx-auto w-full max-w-[1140px] px-4 sm:px-6; }
-  .btn { @apply inline-flex items-center justify-center gap-3 rounded-full px-6 py-2.5 text-[16px] font-semibold leading-6 tracking-[-0.02em] transition duration-200; }
+  .btn { @apply inline-flex items-center justify-center gap-3 rounded-lg px-6 py-2.5 text-[16px] font-semibold leading-6 tracking-[-0.02em] transition duration-200; }
   .btn-orange { @apply btn border-[1.3px] border-orange bg-orange text-white hover:bg-purple hover:border-purple; }
   .btn-navy { @apply btn border-[1.3px] border-purple bg-purple text-white hover:bg-plum; }
   .btn-ghost { @apply btn border-[0.7px] border-orange bg-transparent text-white hover:bg-orange hover:border-orange; }
@@ -41,7 +41,7 @@ h3 { font-size: 24px; line-height: 32px; font-weight: 600; }
   .card { @apply rounded-[12px] border border-black/5 bg-white shadow-card; }
   .field { @apply w-full rounded-[8px] border border-[#dcdcdc] bg-white px-4 py-3 text-sm outline-none transition focus:border-purple focus:ring-4 focus:ring-purple/10; }
   .label { @apply mb-1.5 block text-sm font-semibold text-ink; }
-  .nav-link { @apply px-5 text-[16px] font-semibold text-purple transition hover:text-orange; }
+  .nav-link { @apply inline-flex items-center px-3 py-2 text-[15px] font-medium text-ink transition hover:text-purple; }
 }
 
 .hero-grid {
@@ -269,11 +269,10 @@ h3 { font-size: 24px; line-height: 32px; font-weight: 600; }
 .page-hero {
   position: relative;
   overflow: hidden;
-  background:
-    radial-gradient(circle at 80% 20%, rgb(var(--orange-rgb) / 0.22), transparent 30%),
-    linear-gradient(110deg, rgb(3 12 28), rgb(14 52 122) 55%, rgb(var(--plum-rgb)));
-  color: #fff;
+  background: linear-gradient(180deg, #e7f2fb, #f7fafd);
+  color: #1a2b3c;
 }
+.page-hero .kicker { color: var(--purple); border-color: #b9d4ee; }
 .page-hero::after {
   content: "";
   position: absolute; inset: 0;
